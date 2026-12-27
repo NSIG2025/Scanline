@@ -1,0 +1,5 @@
+Package {
+    name: "scanline"
+    entry: "scanline.main"
+    ffi: Ffi { symbols: ["hud_*"] }
+}

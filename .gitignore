@@ -1,0 +1,10 @@
+/sensors/
+/preview.png
+/*.exe
+/*.dll
+/*.lib
+/*.zip
+/*.pdb
+/*.log
+/.vs/
+/dist/

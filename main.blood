@@ -1,0 +1,56 @@
+namespace scanline
+
+// Counters can reset when a device is reconnected.
+priv fn rate(now: u64, prev: u64, ms: u64) -> u64 {
+    if ms == 0 || now <= prev { return 0 }
+    let delta = now - prev
+    if delta > std.u64.MAX / 1000 { return 0 }
+    delta * 1000 / ms
+}
+
+@export("hud_rate")
+pub fn bytes_per_second(now: u64, prev: u64, ms: u64) -> u64 {
+    rate(now, prev, ms)
+}
+
+priv fn load(idle: u64, total: u64) -> u64 {
+    if total == 0 || idle >= total { return 0 }
+    ((total - idle) * 100 + total / 2) / total
+}
+
+@export("hud_load")
+pub fn usage(idle: u64, total: u64) -> u64 { load(idle, total) }
+
+// Position in thousandths. Smoothstep keeps both ends of the slide at rest.
+priv fn slide(t: u64) -> u64 {
+    if t >= 1000 { return 1000 }
+    t * t * (3000 - 2 * t) / 1000000
+}
+
+@export("hud_slide")
+pub fn position(t: u64) -> u64 { slide(t) }
+
+priv fn severity(percent: u64, temp: u64) -> u64 {
+    if percent >= 95 || temp >= 90 { 2 }
+    else if percent >= 85 || temp >= 80 { 1 }
+    else { 0 }
+}
+
+@export("hud_flag")
+pub fn flag(percent: u64, temp: u64) -> u64 { severity(percent, temp) }
+
+pub fn main() {}
+test "counter reset" { assert rate(3, 70, 500) == 0 }
+test "variable sampling" { assert rate(5000, 1000, 2000) == 2000 }
+test "idle time" { assert load(33, 100) == 67 }
+test "no sample" { assert load(0, 0) == 0 }
+test "motion" {
+    assert slide(0) == 0
+    assert slide(500) == 500
+    assert slide(1500) == 1000
+    for i in 0..1000 { assert slide(i) <= slide(i + 1) }
+}
+test "thermal and capacity" {
+    assert severity(5, 91) == 2
+    assert severity(87, 0) == 1
+}
